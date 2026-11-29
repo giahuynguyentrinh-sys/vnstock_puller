@@ -1,12 +1,10 @@
-# config.py — nơi DUY NHẤT định nghĩa danh sách feature
-
 label_col = "label_5d"
 data_path = "data/data.parquet"
 
 MODEL_FEATURES = [
     # 3 feature stable
-    "close_ma5",
-    "oc_return",
+    "close_ma5", #ic stable, 
+    #"oc_return",
     "hlrange_returns_day",
     # đại diện các nhóm trùng lặp, chờ stage 3
     "atr_pct",

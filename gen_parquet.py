@@ -1,4 +1,5 @@
 from features import *
+from config import MODEL_FEATURES
 import sqlite3
 with sqlite3.connect("stock.db") as conn:
     df = pd.read_sql_query("SELECT * FROM all_data", conn, parse_dates=["t"])
@@ -33,5 +34,8 @@ exclude = {
     "ema_12_day", "ema_26_day", "ema_50_day",      # giá trị tuyệt đối
 }
 feature_cols = [c for c in new_cols if c not in exclude]
+missing = [c for c in MODEL_FEATURES if c not in df.columns]
+if missing:
+    raise ValueError(f"features.py không tạo ra các cột: {missing}")
 df.to_parquet("data/data.parquet", index = False)
 

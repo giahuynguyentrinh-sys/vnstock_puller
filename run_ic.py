@@ -1,4 +1,6 @@
-import duckdb
+from config import MODEL_FEATURES, label_col, data_path
+from pathlib import Path
+feature_cols = MODEL_FEATURES   # giữ tên biến cũ để không phải sửa phần code bên dưới
 import pandas as pd
 import numpy as np
 pd.set_option("display.max_rows", None)      # không giới hạn số hàng
@@ -85,43 +87,25 @@ def test_ic(df, feature_cols, label_col="label_5d",
 
     return ic, summary
 
-df = pd.read_parquet("data/data.parquet")
+def split_by_time(df):
+    df = df.copy()
+    df["t"] = pd.to_datetime(df["t"]).dt.normalize()
+    train_df = df[(df["t"] >= "2018-01-01") & (df["t"] <= "2023-12-31")]
+    valid_df = df[(df["t"]>= "2024-01-01") & (df["t"]<= "2024-12-31")]
+    test_df = df[df["t"]>="2025-01-01"]
+    train_df = train_df[train_df["t"] < train_df["t"].drop_duplicates().sort_values().iloc[-5]]
+    valid_df = valid_df[valid_df["t"] < valid_df["t"].drop_duplicates().sort_values().iloc[-5]]
+    return train_df, valid_df, test_df
+df = pd.read_parquet(data_path)
 
 df["t"] = pd.to_datetime(df["t"]).dt.normalize()
 
 print("Data shape:", df.shape)
-
-feature_cols = [
-    "return1day",
-    "return5day",
-    "return10day",
-    "return60day",
-    "hlrange_returns_day",
-    "oc_return",
-    "gap_overnight",
-    "close_ma5",
-    "close_ma10",
-    "close_ma200",
-    "return_ma_volatility_20day",
-    "return5volatility",
-    "return40volatility",
-    "return60volatility",
-    "atr_pct",
-    "return_volume_ratio_5day",
-    "return_volume_ratio_60day",
-    "v_pct",
-    "macd_norm",
-    "signal_norm",
-    "hist_norm",
-    "norm_ema_12_day",
-    "adx",
-    "adx_pos",
-    "adx_neg"
-]
-
-label_col = "label_5d"
-
-
+train_df, valid_df, test_df = split_by_time(df)
+for name, d in [("train", train_df), ("valid", valid_df), ("test", test_df)]:
+    print(name, d["t"].min().date(), d["t"].max().date(),
+          d["t"].nunique(), "ngày", len(d), "dòng")
+"""
 missing = [c for c in feature_cols + [label_col] if c not in df.columns]
 
 if missing:
@@ -135,12 +119,19 @@ ic, summary = test_ic(
     min_n=30
 )
 """
-stage3
-grouped = df.groupby("t")
-grouped = grouped[feature_cols].corr(method="spearman", min_periods = 30)
-mean_df = grouped.groupby(level=1).mean()
-mean_df = mean_df.reindex(feature_cols)
-print(mean_df)
+
+""" Luu vao summary.csv
+output_dir = Path("data/ic_results")
+output_dir.mkdir(parents=True, exist_ok=True)
+
+# Lưu summary
+summary.to_csv(
+    output_dir / "summary.csv",
+    index=True,
+    encoding="utf-8-sig"
+)
+
+print(f"Summary saved to: {output_dir / 'summary.csv'}")
 """
 
 """
@@ -153,3 +144,13 @@ ic_year_count = ic[stable_cols].groupby(ic.index.year).count()
 
 print(df[stable_cols].corr(method="spearman").round(2)) 
 """
+
+"""
+stage3
+grouped = df.groupby("t")
+grouped = grouped[feature_cols].corr(method="spearman", min_periods = 30)
+mean_df = grouped.groupby(level=1).mean()
+mean_df = mean_df.reindex(feature_cols)
+print(mean_df)
+"""
+
