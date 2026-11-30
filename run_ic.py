@@ -99,58 +99,65 @@ def split_by_time(df):
 df = pd.read_parquet(data_path)
 
 df["t"] = pd.to_datetime(df["t"]).dt.normalize()
-
-print("Data shape:", df.shape)
 train_df, valid_df, test_df = split_by_time(df)
-for name, d in [("train", train_df), ("valid", valid_df), ("test", test_df)]:
-    print(name, d["t"].min().date(), d["t"].max().date(),
-          d["t"].nunique(), "ngày", len(d), "dòng")
+q = valid_df[["t","symbol","close_ma5","label_5d"]].dropna()
+q = q.groupby("t")["symbol"].count()
+print(q.describe())
+print("Ngày bị loại:", (q < 50).sum(), "/", len(q))
 """
-missing = [c for c in feature_cols + [label_col] if c not in df.columns]
+missing = [c for c in feature_cols + [label_col] if c not in train_df.columns]
 
 if missing:
     raise ValueError(f"Missing columns: {missing}")
 
 ic, summary = test_ic(
-    df,
+    valid_df,
     feature_cols,
-    label_col="label_5d",
+    label_col,
     step=5,
     min_n=30
 )
-"""
 
-""" Luu vao summary.csv
+
 output_dir = Path("data/ic_results")
 output_dir.mkdir(parents=True, exist_ok=True)
 
+output_dir = Path("data/ic_valid")
+output_dir.mkdir(parents=True, exist_ok=True)
 # Lưu summary
 summary.to_csv(
-    output_dir / "summary.csv",
+    output_dir / "ic_summary_train.csv",
     index=True,
     encoding="utf-8-sig"
 )
 
-print(f"Summary saved to: {output_dir / 'summary.csv'}")
-"""
-
-"""
-stage2
-stable_cols = summary.index[summary["stable"]].tolist()   # lấy tự động, khỏi gõ tay
-
-ic_year_mean  = ic[stable_cols].groupby(ic.index.year).mean()
-ic_year_count = ic[stable_cols].groupby(ic.index.year).count()
+print(f"Summary saved to: {output_dir / 'ic_summary_train.csv'}")
 
 
-print(df[stable_cols].corr(method="spearman").round(2)) 
-"""
+#stage2
+ic_groupby = ic[feature_cols].groupby(ic.index.year)
+iloc5= ic[feature_cols].iloc[::5]
+ic_groupby5 = iloc5.groupby(iloc5.index.year)
+ic_year_mean  = ic_groupby.mean()
+ic_year_count = ic_groupby.count()
+ic_t_stat = (ic_groupby5.mean() / ic_groupby5.std()) * np.sqrt(ic_groupby5.count())
 
-"""
-stage3
+ic_t_stat.to_csv(
+    output_dir / "ic_t_stat.csv",
+    index=True,
+    encoding="utf-8-sig")
+# Lưu summary
+ic_year_mean.to_csv(
+    output_dir / "ic_year_mean.csv",
+    index=True,
+    encoding="utf-8-sig")
+ic_year_count.to_csv(
+    output_dir / "ic_year_count.csv",
+    index=True,
+    encoding="utf-8-sig")
 grouped = df.groupby("t")
 grouped = grouped[feature_cols].corr(method="spearman", min_periods = 30)
 mean_df = grouped.groupby(level=1).mean()
 mean_df = mean_df.reindex(feature_cols)
 print(mean_df)
 """
-

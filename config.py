@@ -4,21 +4,12 @@ data_path = "data/data.parquet"
 MODEL_FEATURES = [
     # 3 feature stable
     "close_ma5", #ic stable, 
-    #"oc_return",
     "hlrange_returns_day",
     # đại diện các nhóm trùng lặp, chờ stage 3
-    "atr_pct",
     "signal_norm",
     # feature đứng riêng
-    "gap_overnight",
-    "return60day",
-    "close_ma200",
-    "return_ma_volatility_20day",
-    "return5volatility",
+    #"return_ma_volatility_20day",
     "return_volume_ratio_5day",
-    "return_volume_ratio_60day",
-    "v_pct",
-    "adx",
+    #"adx",
     "adx_pos",
-    "adx_neg",
 ]
