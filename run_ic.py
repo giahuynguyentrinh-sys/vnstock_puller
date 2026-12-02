@@ -96,14 +96,51 @@ def split_by_time(df):
     train_df = train_df[train_df["t"] < train_df["t"].drop_duplicates().sort_values().iloc[-5]]
     valid_df = valid_df[valid_df["t"] < valid_df["t"].drop_duplicates().sort_values().iloc[-5]]
     return train_df, valid_df, test_df
+
+def quintile(df, model_features, label_col, n_groups=5, min_n =50):
+    df = df.copy()
+    quintile_f = {}
+    for col in model_features:
+        q= df[["t", "symbol", col, label_col]].dropna()
+        q=q.groupby("t").filter(lambda x:len(x)>=min_n)
+        q["quintile"] = q.groupby("t")[col].transform(lambda x: pd.qcut(x.rank(method = "first"), n_groups, labels = False))
+        table = q.groupby(["t", "quintile"])[label_col].mean().unstack()
+        quintile_f[col] = table
+    quintile_f = pd.concat(quintile_f, axis = 1)
+    return quintile_f
+
+def summarize_quintile(df):
+    df = df.copy()
+    spread = df.xs(4, axis = 1,level = 1) - df.xs(0, axis = 1, level=1)
+    s_dict = {}
+    tstat_dict = {}
+    for k in range(5):
+        s = spread.dropna().iloc[k::5]
+        t_stat = s.mean() / s.std() * np.sqrt(s.count())
+        s_dict[f"start {k}"] = s
+        tstat_dict[f"start {k}"] = t_stat
+    s_df = pd.concat(s_dict, axis=0)
+    tstat_df  = pd.concat(tstat_dict, axis = 0).unstack()
+    return s_df, tstat_df
+    
 df = pd.read_parquet(data_path)
 
 df["t"] = pd.to_datetime(df["t"]).dt.normalize()
 train_df, valid_df, test_df = split_by_time(df)
-q = valid_df[["t","symbol","close_ma5","label_5d"]].dropna()
-q = q.groupby("t")["symbol"].count()
-print(q.describe())
-print("Ngày bị loại:", (q < 50).sum(), "/", len(q))
+result = quintile(valid_df, MODEL_FEATURES, label_col)
+x,y = summarize_quintile(result)
+output_dir = Path("data/ic_valid")
+output_dir.mkdir(parents=True, exist_ok=True)
+x.to_csv(
+    output_dir / "spread_quintile.csv",
+    index=True,
+    encoding="utf-8-sig"
+)
+y.to_csv(
+    output_dir / "t_stat_quintile.csv",
+    index=True,
+    encoding="utf-8-sig"
+)
 """
 missing = [c for c in feature_cols + [label_col] if c not in train_df.columns]
 
@@ -140,7 +177,8 @@ iloc5= ic[feature_cols].iloc[::5]
 ic_groupby5 = iloc5.groupby(iloc5.index.year)
 ic_year_mean  = ic_groupby.mean()
 ic_year_count = ic_groupby.count()
-ic_t_stat = (ic_groupby5.mean() / ic_groupby5.std()) * np.sqrt(ic_groupby5.count())
+ic_t_stat = (ic_groupby5.mean() / ic_groupby5.std()) * 
+(ic_groupby5.count())
 
 ic_t_stat.to_csv(
     output_dir / "ic_t_stat.csv",
@@ -159,5 +197,4 @@ grouped = df.groupby("t")
 grouped = grouped[feature_cols].corr(method="spearman", min_periods = 30)
 mean_df = grouped.groupby(level=1).mean()
 mean_df = mean_df.reindex(feature_cols)
-print(mean_df)
 """
