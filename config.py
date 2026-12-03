@@ -8,8 +8,5 @@ MODEL_FEATURES = [
     # đại diện các nhóm trùng lặp, chờ stage 3
     "signal_norm",
     # feature đứng riêng
-    #"return_ma_volatility_20day",
-    "return_volume_ratio_5day",
-    #"adx",
     "adx_pos",
 ]
