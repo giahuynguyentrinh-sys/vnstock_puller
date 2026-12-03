@@ -122,79 +122,79 @@ def summarize_quintile(df):
     s_df = pd.concat(s_dict, axis=0)
     tstat_df  = pd.concat(tstat_dict, axis = 0).unstack()
     return s_df, tstat_df
-    
-df = pd.read_parquet(data_path)
 
-df["t"] = pd.to_datetime(df["t"]).dt.normalize()
-train_df, valid_df, test_df = split_by_time(df)
-result = quintile(valid_df, MODEL_FEATURES, label_col)
-x,y = summarize_quintile(result)
-output_dir = Path("data/ic_valid")
-output_dir.mkdir(parents=True, exist_ok=True)
-x.to_csv(
-    output_dir / "spread_quintile.csv",
-    index=True,
-    encoding="utf-8-sig"
-)
-y.to_csv(
-    output_dir / "t_stat_quintile.csv",
-    index=True,
-    encoding="utf-8-sig"
-)
-"""
-missing = [c for c in feature_cols + [label_col] if c not in train_df.columns]
+if __name__ == "__main__":    
+    df = pd.read_parquet(data_path)
 
-if missing:
-    raise ValueError(f"Missing columns: {missing}")
+    df["t"] = pd.to_datetime(df["t"]).dt.normalize()
+    train_df, valid_df, test_df = split_by_time(df)
+    result = quintile(valid_df, MODEL_FEATURES, label_col)
+    x,y = summarize_quintile(result)
+    output_dir = Path("data/ic_valid")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    x.to_csv(
+        output_dir / "spread_quintile.csv",
+        index=True,
+        encoding="utf-8-sig"
+    )
+    y.to_csv(
+        output_dir / "t_stat_quintile.csv",
+        index=True,
+        encoding="utf-8-sig"
+    )
+    """
+    missing = [c for c in feature_cols + [label_col] if c not in train_df.columns]
 
-ic, summary = test_ic(
-    valid_df,
-    feature_cols,
-    label_col,
-    step=5,
-    min_n=30
-)
+    if missing:
+        raise ValueError(f"Missing columns: {missing}")
 
-
-output_dir = Path("data/ic_results")
-output_dir.mkdir(parents=True, exist_ok=True)
-
-output_dir = Path("data/ic_valid")
-output_dir.mkdir(parents=True, exist_ok=True)
-# Lưu summary
-summary.to_csv(
-    output_dir / "ic_summary_train.csv",
-    index=True,
-    encoding="utf-8-sig"
-)
-
-print(f"Summary saved to: {output_dir / 'ic_summary_train.csv'}")
+    ic, summary = test_ic(
+        valid_df,
+        feature_cols,
+        label_col,
+        step=5,
+        min_n=30
+    )
 
 
-#stage2
-ic_groupby = ic[feature_cols].groupby(ic.index.year)
-iloc5= ic[feature_cols].iloc[::5]
-ic_groupby5 = iloc5.groupby(iloc5.index.year)
-ic_year_mean  = ic_groupby.mean()
-ic_year_count = ic_groupby.count()
-ic_t_stat = (ic_groupby5.mean() / ic_groupby5.std()) * 
-(ic_groupby5.count())
+    output_dir = Path("data/ic_results")
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-ic_t_stat.to_csv(
-    output_dir / "ic_t_stat.csv",
-    index=True,
-    encoding="utf-8-sig")
-# Lưu summary
-ic_year_mean.to_csv(
-    output_dir / "ic_year_mean.csv",
-    index=True,
-    encoding="utf-8-sig")
-ic_year_count.to_csv(
-    output_dir / "ic_year_count.csv",
-    index=True,
-    encoding="utf-8-sig")
-grouped = df.groupby("t")
-grouped = grouped[feature_cols].corr(method="spearman", min_periods = 30)
-mean_df = grouped.groupby(level=1).mean()
-mean_df = mean_df.reindex(feature_cols)
-"""
+    output_dir = Path("data/ic_valid")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    # Lưu summary
+    summary.to_csv(
+        output_dir / "ic_summary_train.csv",
+        index=True,
+        encoding="utf-8-sig"
+    )
+
+    print(f"Summary saved to: {output_dir / 'ic_summary_train.csv'}")
+
+
+    #stage2
+    ic_groupby = ic[feature_cols].groupby(ic.index.year)
+    iloc5= ic[feature_cols].iloc[::5]
+    ic_groupby5 = iloc5.groupby(iloc5.index.year)
+    ic_year_mean  = ic_groupby.mean()
+    ic_year_count = ic_groupby.count()
+    ic_t_stat = (ic_groupby5.mean() / ic_groupby5.std()) * np.sqrt(ic_groupby5.count())
+
+    ic_t_stat.to_csv(
+        output_dir / "ic_t_stat.csv",
+        index=True,
+        encoding="utf-8-sig")
+    # Lưu summary
+    ic_year_mean.to_csv(
+        output_dir / "ic_year_mean.csv",
+        index=True,
+        encoding="utf-8-sig")
+    ic_year_count.to_csv(
+        output_dir / "ic_year_count.csv",
+        index=True,
+        encoding="utf-8-sig")
+    grouped = df.groupby("t")
+    grouped = grouped[feature_cols].corr(method="spearman", min_periods = 30)
+    mean_df = grouped.groupby(level=1).mean()
+    mean_df = mean_df.reindex(feature_cols)
+    """

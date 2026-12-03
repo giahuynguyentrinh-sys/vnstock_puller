@@ -56,3 +56,20 @@ Phase 5 – Danh mục
  Giá vốn trung bình, lãi/lỗ (đồng và %), tỷ trọng từng mã.
 Phase 6 – Streamlit
  Chỉ bắt đầu khi Phase 1 ổn định.
+
+ ## Quyết định chọn feature (2026-12-02)
+
+Quy trình: chọn feature trên train (2018-2023), kiểm chứng trên valid (2024),
+mỗi stage chỉ đi một chiều, không quay lại huấn luyện lại. Test (2025+) chưa dùng.
+
+Feature giữ lại: close_ma5, hlrange_returns_day, signal_norm, adx_pos
+
+Feature bị loại ở bước valid: return_volume_ratio_5day
+- Train: mean IC +0.008, chỉ 1/5 offset có |t| > 2 (không stable).
+- Valid: mean IC -0.011, 0/5 offset có |t| > 2, dấu đổi so với train.
+- Kết luận: không được xác nhận ngoài mẫu.
+
+Ghi chú:
+- close_ma5 và hlrange_returns_day: IC cùng dấu âm ở train và valid (có bằng chứng).
+- signal_norm và adx_pos: IC gần 0 ở cả hai tập, tương quan với nhau 0.63.
+  Giữ lại theo quy tắc stage, nếu mô hình kém thì nghi ngờ hai feature này đầu tiên.
